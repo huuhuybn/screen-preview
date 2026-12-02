@@ -13,6 +13,8 @@ Trang web xem các màn hình đang kết nối với máy tính và xem trực 
 
 Trên macOS, trình duyệt cần quyền ghi màn hình: **Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Ghi màn hình & âm thanh hệ thống**.
 
+Chrome mới trên macOS không tự liệt kê màn hình trong thẻ **Entire Screen**. Thẻ đó có nút **Choose a screen** để chuyển sang bộ chọn của macOS: di chuột sang màn hình muốn xem rồi bấm vào nó. Nếu không chọn được, mở `chrome://flags/#use-sc-content-sharing-picker`, chuyển sang **Disabled** rồi bấm **Relaunch**. Khi đó Chrome liệt kê thẳng **Screen 1**, **Screen 2**… để bấm chọn.
+
 ## Chạy trên máy với server.py (macOS)
 
 Dùng cách này khi hộp thoại của trình duyệt không liệt kê màn hình bạn cần, thường là màn hình mở rộng:

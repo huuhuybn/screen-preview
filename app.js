@@ -428,6 +428,10 @@ const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platfo
 const MAC_PICKER_HINT =
   'Trong hộp thoại, mở thẻ "Entire Screen" (Toàn bộ màn hình) và bấm "Choose a screen". macOS làm tối các màn hình: di chuột sang màn hình muốn xem rồi bấm vào màn hình đó. Bấm Esc hoặc bấm ra ngoài là huỷ.';
 
+// Cách chắc chắn nhất: tắt bộ chọn của macOS để Chrome tự liệt kê các màn hình (Screen 1, Screen 2...)
+const MAC_PICKER_OFF =
+  'Vẫn không chọn được thì tắt bộ chọn của macOS: mở chrome://flags/#use-sc-content-sharing-picker, chuyển mục "Use ScreenCaptureKit picker for stream selection" sang Disabled rồi bấm Relaunch. Sau đó thẻ "Entire Screen" liệt kê thẳng Screen 1, Screen 2... để bấm chọn.';
+
 async function addPickerPreview() {
   setNote(els.captureNote, IS_MAC ? MAC_PICKER_HINT : '');
   try {
@@ -450,7 +454,7 @@ async function addPickerPreview() {
       );
     } else if (err.name === 'NotAllowedError') {
       const howTo = IS_MAC
-        ? ' ' + MAC_PICKER_HINT + ' Nếu cửa sổ trình duyệt đang ở chế độ toàn màn hình trên chính màn hình muốn xem, hãy thoát toàn màn hình (Ctrl+Cmd+F) hoặc kéo cửa sổ sang màn hình khác rồi thử lại.'
+        ? ' ' + MAC_PICKER_HINT + ' ' + MAC_PICKER_OFF
         : '';
       setNote(els.captureNote, 'Chưa chọn được màn hình nào.' + howTo + detail, 'warn');
     } else if (err.name === 'InvalidStateError') {
