@@ -427,16 +427,24 @@ async function addPickerPreview() {
     });
     createStreamTile(stream);
   } catch (err) {
-    if (err.name === 'NotAllowedError') {
+    // Ghi kèm lỗi gốc của trình duyệt để biết chính xác chuyện gì xảy ra
+    const detail = ` (lỗi của trình duyệt: ${err.name}: ${err.message})`;
+    if (err.name === 'NotAllowedError' && /system/i.test(err.message)) {
       setNote(
         els.captureNote,
-        'Đã huỷ chọn màn hình, hoặc trình duyệt chưa có quyền ghi màn hình. Trên macOS hãy bật quyền "Ghi màn hình & âm thanh hệ thống" cho trình duyệt rồi thử lại.',
-        'warn'
+        'macOS chưa cho trình duyệt ghi màn hình. Bật quyền trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Ghi màn hình & âm thanh hệ thống, rồi mở lại trình duyệt.' + detail,
+        'error'
       );
+    } else if (err.name === 'NotAllowedError') {
+      setNote(els.captureNote, 'Đã huỷ chọn màn hình.' + detail, 'warn');
     } else if (err.name === 'InvalidStateError') {
-      setNote(els.captureNote, 'Trình duyệt chỉ mở hộp thoại khi cửa sổ trang đang được chọn. Bấm vào trang rồi thử lại.', 'warn');
+      setNote(els.captureNote, 'Trình duyệt chỉ mở hộp thoại khi cửa sổ trang đang được chọn. Bấm vào trang rồi thử lại.' + detail, 'warn');
     } else {
-      setNote(els.captureNote, `Không thể bắt đầu xem trực tiếp: ${err.message}`, 'error');
+      setNote(
+        els.captureNote,
+        'Không bắt đầu xem được màn hình đã chọn. Nếu là màn hình gắn ngoài, kiểm tra màn hình còn kết nối và đang bật, rồi thử lại.' + detail,
+        'error'
+      );
     }
   }
 }
