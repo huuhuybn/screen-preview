@@ -28,6 +28,8 @@ const support = {
 
 // server.py: đọc màn hình trực tiếp từ macOS, không cần hộp thoại của trình duyệt
 const HELPER_POLL_MS = 3000;
+// server.py chỉ nghe trên 127.0.0.1, nên ở nơi khác (GitHub Pages...) khỏi hỏi server để không bị lỗi 404
+const MAYBE_HELPER = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const FPS_STORAGE_KEY = 'screen-preview-fps';
 const helper = { available: false, fast: false, signature: '', displays: [] };
 let streamFps = Number(localStorage.getItem(FPS_STORAGE_KEY)) || 30;
@@ -325,7 +327,11 @@ function buildTile(title, media) {
 
   const actions = el('div', 'tile-actions');
   tile.append(stage, info, actions);
-  return { tile, stage, meta, actions };
+  const setTitle = (text) => {
+    titleEl.textContent = text;
+    titleEl.title = text;
+  };
+  return { tile, stage, meta, actions, setTitle };
 }
 
 function registerTile(tile, stop) {
@@ -417,14 +423,21 @@ const SURFACE_NAMES = {
   browser: 'Tab trình duyệt',
 };
 
+// Chrome mới trên macOS không tự liệt kê màn hình trong thẻ "Entire Screen" mà chuyển sang bộ chọn của macOS
+const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC_PICKER_HINT =
+  'Trong hộp thoại, mở thẻ "Entire Screen" (Toàn bộ màn hình) và bấm "Choose a screen". macOS làm tối các màn hình: di chuột sang màn hình muốn xem rồi bấm vào màn hình đó. Bấm Esc hoặc bấm ra ngoài là huỷ.';
+
 async function addPickerPreview() {
-  setNote(els.captureNote, '');
+  setNote(els.captureNote, IS_MAC ? MAC_PICKER_HINT : '');
   try {
     // Trình duyệt tự truyền hình vào thẻ <video>, xin tới 60 khung/giây cho mượt.
+    // displaySurface: 'monitor' để hộp thoại mở sẵn ở thẻ chọn cả màn hình.
     const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 60 } },
+      video: { frameRate: { ideal: 60 }, displaySurface: 'monitor' },
       audio: false,
     });
+    setNote(els.captureNote, '');
     createStreamTile(stream);
   } catch (err) {
     // Ghi kèm lỗi gốc của trình duyệt để biết chính xác chuyện gì xảy ra
@@ -436,7 +449,10 @@ async function addPickerPreview() {
         'error'
       );
     } else if (err.name === 'NotAllowedError') {
-      setNote(els.captureNote, 'Đã huỷ chọn màn hình.' + detail, 'warn');
+      const howTo = IS_MAC
+        ? ' ' + MAC_PICKER_HINT + ' Nếu cửa sổ trình duyệt đang ở chế độ toàn màn hình trên chính màn hình muốn xem, hãy thoát toàn màn hình (Ctrl+Cmd+F) hoặc kéo cửa sổ sang màn hình khác rồi thử lại.'
+        : '';
+      setNote(els.captureNote, 'Chưa chọn được màn hình nào.' + howTo + detail, 'warn');
     } else if (err.name === 'InvalidStateError') {
       setNote(els.captureNote, 'Trình duyệt chỉ mở hộp thoại khi cửa sổ trang đang được chọn. Bấm vào trang rồi thử lại.' + detail, 'warn');
     } else {
@@ -449,6 +465,32 @@ async function addPickerPreview() {
   }
 }
 
+// Chrome chỉ đặt nhãn kiểu "screen:2:0" (2 là mã màn hình của macOS), nên tự tìm tên màn hình đã chọn.
+// width/height lấy từ video: lúc vừa chọn, getSettings() của Chrome còn báo kích thước tạm, chưa đúng.
+function pickedScreenName(track, width, height) {
+  const { displaySurface } = track.getSettings();
+  if (displaySurface !== 'monitor') return track.label || SURFACE_NAMES[displaySurface] || 'Màn hình';
+
+  // Có server.py: mã màn hình trong nhãn trùng với mã macOS mà server trả về
+  const id = /^screen:(\d+):/.exec(track.label || '')?.[1];
+  const byId = id && helper.displays.find((d) => String(d.id) === id);
+  if (byId) return byId.name;
+
+  // Không có server: so kích thước hình nhận được với danh sách màn hình của Window Management API
+  if (screenDetails && width && height) {
+    const screens = [...screenDetails.screens];
+    const matches = screens.filter((s) => {
+      const dpr = s.devicePixelRatio || 1;
+      return (
+        (s.width === width && s.height === height) ||
+        (Math.round(s.width * dpr) === width && Math.round(s.height * dpr) === height)
+      );
+    });
+    if (matches.length === 1) return screenName(matches[0], screens.indexOf(matches[0]));
+  }
+  return SURFACE_NAMES.monitor;
+}
+
 function createStreamTile(stream) {
   const track = stream.getVideoTracks()[0];
   const surface = track.getSettings().displaySurface;
@@ -459,7 +501,7 @@ function createStreamTile(stream) {
   video.playsInline = true;
   video.srcObject = stream;
 
-  const { tile, stage, meta, actions } = buildTile(track.label || 'Màn hình', video);
+  const { tile, stage, meta, actions, setTitle } = buildTile(pickedScreenName(track), video);
 
   let stopped = false;
   let fps = null;
@@ -469,9 +511,13 @@ function createStreamTile(stream) {
     if (fps !== null) parts.push(`${fps} khung/giây`);
     meta.textContent = parts.join(' · ');
   };
+  const updateInfo = () => {
+    updateMeta();
+    if (video.videoWidth) setTitle(pickedScreenName(track, video.videoWidth, video.videoHeight));
+  };
   updateMeta();
-  video.addEventListener('loadedmetadata', updateMeta);
-  video.addEventListener('resize', updateMeta);
+  video.addEventListener('loadedmetadata', updateInfo);
+  video.addEventListener('resize', updateInfo);
 
   // Đếm số khung hình thật sự nhận được mỗi giây (màn hình đứng yên thì không có khung mới)
   let frames = 0;
@@ -562,6 +608,7 @@ async function togglePip(video) {
 /* ------------------------------------------------------------------ */
 
 async function initHelper() {
+  if (!MAYBE_HELPER) return false;
   try {
     helper.displays = await fetchHelperDisplays();
   } catch {

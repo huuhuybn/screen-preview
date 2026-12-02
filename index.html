@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Preview màn hình</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='17' rx='2' fill='%234f8cff'/%3E%3Crect x='11' y='24' width='10' height='3' rx='1' fill='%234f8cff'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0f1115;
@@ -391,6 +392,7 @@
       <h2>Lưu ý</h2>
       <ul class="tips">
         <li>Cách mượt nhất: bấm <b>+ Chọn màn hình để xem</b>. Trình duyệt tự truyền hình trực tiếp (tới 60 khung/giây), không cần server. Trang phải mở qua <b>http://localhost</b> hoặc <b>https://</b>, và trình duyệt cần quyền <b>Ghi màn hình</b> trong <b>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Ghi màn hình &amp; âm thanh hệ thống</b>.</li>
+        <li>Chrome mới trên macOS: trong hộp thoại mở thẻ <b>Entire Screen</b>, bấm <b>Choose a screen</b>, rồi di chuột sang màn hình muốn xem và bấm vào màn hình đó. Nếu cửa sổ trình duyệt đang toàn màn hình trên chính màn hình đó, thoát toàn màn hình (<b>Ctrl+Cmd+F</b>) hoặc kéo cửa sổ sang màn hình khác trước.</li>
         <li>Nếu hộp thoại của trình duyệt không có màn hình bạn cần, chạy <b>python3 server.py</b> rồi mở <b>http://localhost:8765</b> và bấm <b>Xem qua server</b>: server đọc màn hình trực tiếp từ macOS nên xem được mọi màn hình. Lần đầu server tự biên dịch <b>capture.swift</b> (cần Command Line Tools: <b>xcode-select --install</b>) để đạt tới 60 khung/giây; thiếu thì chỉ khoảng 5–8 khung/giây.</li>
         <li>Lần đầu chạy server, macOS sẽ hỏi quyền <b>Ghi màn hình</b> cho ứng dụng chạy lệnh (Terminal, iTerm…).</li>
         <li>Màn hình đứng yên thì không có khung mới, nên số khung/giây chỉ lên cao khi màn hình đang thay đổi.</li>
