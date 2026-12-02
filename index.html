@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview màn hình</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1e222b;
+      --border: #2a2f3a;
+      --border-hover: #3a4150;
+      --text: #e6e8ee;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent-hover: #3b74e0;
+      --ok: #3ecf8e;
+      --warn: #f5b84b;
+      --danger: #ff5c5c;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header, main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding-left: 32px;
+      padding-right: 32px;
+    }
+
+    header { padding-top: 28px; }
+    h1 { margin: 0; font-size: 24px; }
+    .sub { margin: 4px 0 0; color: var(--muted); }
+
+    main {
+      display: grid;
+      gap: 20px;
+      padding-top: 20px;
+      padding-bottom: 48px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      min-width: 24px;
+      padding: 0 8px;
+      border-radius: 99px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-hover); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.danger { color: var(--danger); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+    .note.warn { color: var(--warn); }
+    .note.error { color: var(--danger); }
+    .note:empty { display: none; }
+
+    /* Sơ đồ bố trí màn hình */
+    .layout {
+      position: relative;
+      height: 220px;
+      margin-top: 16px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--panel) 1px, transparent 1px),
+        linear-gradient(90deg, var(--panel) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .layout[hidden] { display: none; }
+
+    .layout-screen {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px;
+      overflow: hidden;
+      border: 2px solid var(--border-hover);
+      border-radius: 6px;
+      background: #232836;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    .layout-screen b {
+      color: var(--text);
+      font-size: 13px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .layout-screen.primary { border-color: var(--accent); }
+    .layout-screen.current { box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.35); }
+
+    /* Thẻ thông tin từng màn hình */
+    .screen-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .screen-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .screen-card h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #2a3040;
+      color: var(--muted);
+    }
+    .tag.primary { background: rgba(79, 140, 255, 0.18); color: #8fb3ff; }
+    .tag.current { background: rgba(62, 207, 142, 0.15); color: var(--ok); }
+
+    dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      margin: 0;
+      font-size: 13px;
+    }
+    dt { color: var(--muted); }
+    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Khung xem trực tiếp */
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); /* chỉ 1 khung thì trải hết chiều ngang */
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .empty[hidden] { display: none; }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .tile-video {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      cursor: zoom-in;
+    }
+    .tile-video:fullscreen { cursor: zoom-out; }
+    .tile-video { max-height: 80vh; }
+
+    /* Phóng to: khung hình kín cửa sổ trình duyệt */
+    .tile-video.maximized {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      max-height: none;
+      aspect-ratio: auto;
+    }
+    body.has-maximized { overflow: hidden; }
+    .stage-bar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: none;
+      gap: 8px;
+      opacity: 0.55;
+      transition: opacity 0.2s;
+    }
+    .stage-bar:hover { opacity: 1; }
+    .stage-bar .btn { background: rgba(23, 26, 33, 0.85); }
+    .tile-video.maximized .stage-bar { display: flex; }
+    .tile-video:fullscreen .stage-bar { display: none; }
+    .tile-video video,
+    .tile-video img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .btn.small { padding: 6px 12px; font-size: 13px; }
+    .btn[hidden] { display: none; }
+    .card-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
+    .layout-screen.clickable { cursor: pointer; }
+    .layout-screen.clickable:hover { background: #2a3142; }
+    .tile-meta.error { color: var(--danger); }
+    .tile.flash { animation: flash 0.9s ease-out; }
+    @keyframes flash {
+      from { box-shadow: 0 0 0 3px var(--accent); }
+      to { box-shadow: 0 0 0 3px transparent; }
+    }
+
+    /* Hướng dẫn khác nhau khi có / không có server.py */
+    .only-helper { display: none; }
+    body.has-helper .only-helper { display: inline; }
+    body.has-helper .only-browser { display: none; }
+
+    /* Chọn số khung/giây */
+    body.has-helper .fps-picker { display: flex; }
+    body.has-helper .fps-picker[hidden] { display: none; }
+    .fps-picker { align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .fps-picker select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .live {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ff6b6b;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .tile-info { padding: 10px 14px 0; }
+    .tile-title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tile-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px 14px;
+    }
+    .tile-actions .btn { padding: 6px 10px; font-size: 13px; }
+
+    .tips { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
+    .tips li + li { margin-top: 4px; }
+    .tips b { color: var(--text); font-weight: 600; }
+
+    @media (max-width: 640px) {
+      header, main { padding-left: 16px; padding-right: 16px; }
+      .previews { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Preview màn hình</h1>
+    <p class="sub">Xem các màn hình đang kết nối với máy tính và xem trực tiếp nội dung của từng màn hình.</p>
+    <p id="env-note" class="note error"></p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Màn hình đang kết nối <span id="screen-count" class="badge">–</span></h2>
+        <div class="actions">
+          <button id="btn-detect" class="btn">Quét màn hình</button>
+          <button id="btn-view-all" class="btn primary" hidden>Xem tất cả màn hình</button>
+        </div>
+      </div>
+      <p id="detect-note" class="note"></p>
+      <div id="layout" class="layout" hidden></div>
+      <div id="screen-list" class="screen-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Xem trực tiếp</h2>
+        <div class="actions">
+          <label class="fps-picker only-helper" title="Chỉ áp dụng cho các khung xem qua server">Qua server
+            <select id="fps-select">
+              <option value="10">10 khung/giây</option>
+              <option value="15">15 khung/giây</option>
+              <option value="30">30 khung/giây</option>
+              <option value="60">60 khung/giây</option>
+            </select>
+          </label>
+          <button id="btn-stop-all" class="btn danger" hidden>Dừng tất cả</button>
+          <button id="btn-capture" class="btn primary">+ Chọn màn hình để xem</button>
+        </div>
+      </div>
+      <p id="capture-note" class="note"></p>
+      <div id="previews" class="previews">
+        <div id="empty" class="empty">
+          Chưa có màn hình nào được xem.<br />
+          Bấm <b>+ Chọn màn hình để xem</b> rồi chọn một màn hình trong hộp thoại của trình duyệt (mượt nhất, tới 60 khung/giây).
+          <span class="only-helper">Nếu hộp thoại không có màn hình bạn cần, bấm <b>Xem qua server</b> ở màn hình đó phía trên.</span>
+          Có thể xem nhiều màn hình cùng lúc.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Lưu ý</h2>
+      <ul class="tips">
+        <li>Cách mượt nhất: bấm <b>+ Chọn màn hình để xem</b>. Trình duyệt tự truyền hình trực tiếp (tới 60 khung/giây), không cần server. Trang phải mở qua <b>http://localhost</b> hoặc <b>https://</b>, và trình duyệt cần quyền <b>Ghi màn hình</b> trong <b>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Ghi màn hình &amp; âm thanh hệ thống</b>.</li>
+        <li>Nếu hộp thoại của trình duyệt không có màn hình bạn cần, chạy <b>python3 server.py</b> rồi mở <b>http://localhost:8765</b> và bấm <b>Xem qua server</b>: server đọc màn hình trực tiếp từ macOS nên xem được mọi màn hình. Lần đầu server tự biên dịch <b>capture.swift</b> (cần Command Line Tools: <b>xcode-select --install</b>) để đạt tới 60 khung/giây; thiếu thì chỉ khoảng 5–8 khung/giây.</li>
+        <li>Lần đầu chạy server, macOS sẽ hỏi quyền <b>Ghi màn hình</b> cho ứng dụng chạy lệnh (Terminal, iTerm…).</li>
+        <li>Màn hình đứng yên thì không có khung mới, nên số khung/giây chỉ lên cao khi màn hình đang thay đổi.</li>
+        <li>Xem trực tiếp chính màn hình đang mở trang này sẽ tạo hiệu ứng “gương lồng gương” — đó là bình thường.</li>
+        <li>Bấm <b>Phóng to</b> để khung hình kín cửa sổ trình duyệt (<b>Esc</b> để thu nhỏ). Nháy đúp hoặc bấm <b>Toàn màn hình</b> để chiếm cả màn hình máy.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
